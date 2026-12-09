@@ -42,7 +42,7 @@ work one at a time.
 
 | File | Content |
 |------|---------|
-| `00-setup.R` | Installs graceDR from GitHub, loads the packages, sets the options |
+| `00-setup.R` | Installs graceDR 0.1.0 from CRAN, loads the packages, sets the options |
 | `01-simulate.R` | Runs 1,000 trials in each of four settings and saves them in `results/` |
 | `02-summarize.R` | Reads `results/` and computes the summaries |
 | `03-package-tables.R` | The tables of arguments and functions |
@@ -73,10 +73,9 @@ the number of cores.
 
 ## graceDR version
 
-`00-setup.R` installs graceDR from the release tag v0.1.0 of
-<https://github.com/BiostatDoc/graceDR> with `pak::pak("BiostatDoc/graceDR@v0.1.0")`, so every run
-uses the same package code. graceDR is not recorded in `renv.lock`. All other packages are locked.
-To use a newer release, change the tag in `R/00-setup.R`.
+`00-setup.R` installs graceDR version 0.1.0 from CRAN with `pak::pak("graceDR@0.1.0")`, so every
+run uses the same package code. graceDR is not recorded in `renv.lock`. All other packages are locked.
+To use a newer release, change the version in `R/00-setup.R`.
 
 ## Updating the lockfile
 
