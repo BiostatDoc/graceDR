@@ -996,5 +996,8 @@ The results in this article were produced with `r settings$r_version`, version
 when it is rendered. It was written with Quarto [@allaire2022quarto]. Package
 tests use [testthat]{.pkg} [@wickham2011testthat].
 
-The package can be installed from GitHub with `pak::pak("BiostatDoc/graceDR")`.
+The package is available from the Comprehensive R Archive Network (CRAN) at
+<https://CRAN.R-project.org/package=graceDR> and can be installed with
+`install.packages("graceDR")`. The development version is on GitHub at
+<https://github.com/BiostatDoc/graceDR>.
 
