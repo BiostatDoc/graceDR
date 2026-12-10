@@ -9,8 +9,17 @@ blocks, minimization, and unmodified MSB.
 
 ## Installation
 
+Install the released version from CRAN:
+
+``` r
+install.packages("graceDR")
+```
+
+To install the development version, or another version, from GitHub:
+
 ``` r
 pak::pak("BiostatDoc/graceDR")
+pak::pak("BiostatDoc/graceDR@v0.1.0")
 ```
 
 Documentation: run help(package = "graceDR") in R, or browse the vignettes with
