@@ -9,7 +9,11 @@ Carolina), with Claude, from a written specification. Version 0.1.0 is licensed 
 lives in the public repository `BiostatDoc/graceDR`.
 
 The package is named `graceDR`, not `grace` as in the specification, because the name `grace`
-conflicts with an archived CRAN package named Grace.
+conflicts with an archived CRAN package named Grace. The environment variable
+`GRACE_PASSPHRASE` and the internal class names that start with `grace_` kept the older name.
+
+The living specification is `docs/Specification.md`. This report summarizes it and adds how the
+work was managed. If the two disagree, the specification wins.
 
 A Stata 19 version of the package, the command `gracedr`, is in the same repository. It
 is described in the section "The Stata version".
@@ -34,7 +38,8 @@ At each randomization the user supplies a participant ID and the values of the b
 variables. The program draws the assignment, saves the record, and, if codes are used, returns
 an unused treatment code for the assigned group.
 
-The modifications to MSB are:
+The vote threshold is `p_star = 0.30`, and the biased coin is `xi = 0.65`, both as in the original
+algorithm. The modifications to MSB are:
 
 - **Weights.** Balance variables carry weights that are rescaled to add to one.
 - **Biased coin.** The coin probability is an option and defaults to the 0.65 recommended for
@@ -45,12 +50,30 @@ The modifications to MSB are:
 - **Forced totals.** The prescribed proportions are also forced at any list of enrollment totals
   and at the final sample size.
 - **Group size controls.** A group-size vote and a bound on how far a group may drift from its
-  target (3 by default) pull a group that falls behind back toward its target.
+  target (3 by default) pull a group that falls behind back toward its target. The size vote has
+  a fixed limit and weight of 1 and is not a user option.
 - **Many groups.** With two groups the rule reduces to the original MSB algorithm.
 
 A missing balance value is allowed. That variable does not vote for that participant, and the
 program prints a warning. Deterministic assignments (probability 0 or 1) near the enrollment
 totals are expected, because they keep the prescribed proportions.
+
+## Goals, non-goals, and anti-goals
+
+The goals are: any number of groups with any ratio, exact group sizes at the run-in, at every forced
+total, and at the end, an assignment that can always be reproduced from the stored seed and
+random-number state, an encrypted trial file, and an easy rerun of the comparison with other
+methods.
+
+The non-goals are a connection to the trial database, several simultaneous users, blinded outputs,
+a graphical interface, matching results between R and Stata (they use different random number
+generators), and Stata before version 19.
+
+The anti-goals are outcomes that count as failure even if the code runs: a plain-text copy of an
+encrypted trial or dataset left on disk, the passphrase in a file, a log, or a command line, the
+user's own random-number stream changed by the program, a treatment code given twice or reused after
+an override, a change to the trial that is missing from the audit log, and real data in the public
+repository.
 
 ## Who uses it
 
@@ -62,7 +85,8 @@ statistician can:
   repeats;
 - print the current group sizes and balance without randomizing anyone;
 - override an assignment through a function that records the time, the old value, the new value,
-  and a required reason;
+  and a required reason (the participant's old treatment code is voided and a new code is drawn
+  for the new group);
 - replay any past assignment for an audit;
 - run simulations of the algorithm against other methods.
 
@@ -112,19 +136,23 @@ example generators with and without drift.
 
 ## Data handling
 
-- **One encrypted file.** The trial state is one `.rds` file encrypted with a passphrase. It holds
-  the design, participants, assignments, treatment codes, random-number states, and audit log.
-  The passphrase is entered each session or read from an environment variable, and is never
+- **One encrypted file.** The trial state is one `.rds` file encrypted with a passphrase (a key
+  derived with scrypt, then authenticated encryption from the `sodium` package). It holds the
+  design, participants, assignments, treatment codes, random-number states, and audit log. A wrong
+  passphrase or a damaged file gives one clear error and never a partial object. The passphrase is
+  read from the environment variable `GRACE_PASSPHRASE` or entered at a prompt, and is never
   written to disk.
-- **Safe writes.** Before each write the program keeps a backup of the previous version.
+- **Safe writes.** Each write goes to a temporary file, the current file is copied to a `.bak`
+  backup, and the temporary file is then renamed into place. If any step of a randomization fails,
+  nothing is saved.
 - **Audit log.** Every randomization and override adds an entry to an append-only log.
 - **Replay.** Setup takes a seed, and each record stores the random-number state used for its
   draw, so any assignment can be replayed. The program saves and restores the user's own
   random-number state, so it never disturbs their session.
 - **Treatment codes.** The codes come from a CSV file with columns `code` and `arm`. Each
   randomization takes a random unused code for the assigned group and marks it used. If the group
-  has no codes left, the program stops with an error and saves nothing. An example code list ships
-  with the package.
+  has no codes left, the program stops with an error and saves nothing. A code is never reused,
+  including a voided one. An example list of 200 made-up codes ships with the package.
 - **Trial database.** The trial measurements live in a separate database, likely REDCap. The
   statistician copies the participant ID and treatment code into it by hand.
 - **Size.** The specification targets trials up to N = 5,000 and simulations up to 10,000 trials.
@@ -144,6 +172,16 @@ passphrase for the encrypted file. The program produces nothing for blinded staf
 - Connecting to the trial database.
 - Several people randomizing at once, and file locking.
 - Blinded exports and blinded reports.
+- A graphical interface.
+
+## Known limitations
+
+- The size vote has weight 1 while the balance weights add to 1, so one size vote can outweigh all
+  the balance votes together. This is fixed on purpose and has not been compared with alternatives.
+- Two sessions writing the same trial file can lose an update. The design excludes this by scope.
+- After a trial starts the design cannot change. A new design needs a new trial file.
+- The Stata version runs on Windows only, and its checks need a licensed Stata, so a contributor
+  without Stata cannot run the root `make pre-pr`.
 
 ## The Stata version
 
@@ -259,10 +297,12 @@ Grace Ma's work on the project followed these steps, in order.
 
 The work moved through four stages.
 
-1. **Specification.** `Specification.md` describes what the product does, who uses it, the
-   screens, the metrics, the data, access, known problems in an earlier version, and what is out
-   of scope. It also fixes the engineering conventions: R 4.6 or higher, `styler`, `lintr`, and
-   `testthat`, a Makefile with `format`, `lint`, `test`, and `pre-pr` targets, and a GPL-3 license.
+1. **Specification.** `docs/Specification.md` describes what the product does and why: the goals,
+   non-goals, and anti-goals, who uses it, the algorithm with worked examples, the outputs, the
+   metrics, the data, access, a decision log, known limitations, and what is out of scope. It is a
+   living document, updated in every pull request that changes behavior. It also fixes the
+   engineering conventions: R 4.6 or higher, `styler`, `lintr`, and `testthat`, a Makefile
+   with `format`, `lint`, `test`, and `pre-pr` targets, and a GPL-3 license.
 2. **Implementation plan.** `docs/ImplementationPlan.md` turns the specification into a package
    layout, data shapes, the algorithm step by step, the comparison methods, the CI jobs, and an
    ordered list of work.
