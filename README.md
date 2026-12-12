@@ -48,6 +48,9 @@ The [vignette](vignettes/graceDR.Rmd) walks through a full trial: the design, ra
 participants, balance reports and plots, overrides, the audit log, replay, and simulation.
 After installing, run `vignette("graceDR", package = "graceDR")`.
 
+The current specification is in [docs/Specification.md](docs/Specification.md). The original
+specification is in `c:/Users/James/codespec/old-grace`.
+
 ## License
 
 GPL (>= 3). See [LICENSE.md](https://github.com/BiostatDoc/graceDR/blob/main/LICENSE.md).
